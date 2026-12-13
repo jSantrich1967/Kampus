@@ -28,6 +28,7 @@ import { TodayMomentumPanel } from "@/components/today/today-momentum-panel";
 import { PassModeOverloadBanner } from "@/components/pass-mode/pass-mode-overload-banner";
 import { CommunityReplyBannerFromNotifications } from "@/components/community/community-reply-banner";
 import { useCommunityReplyNotifications } from "@/hooks/use-community-reply-notifications";
+import { VidaRealEntry } from "@/components/vida-real/entry-card";
 import { useUpcomingExamsSync } from "@/hooks/use-upcoming-exams-sync";
 import { MAX_DAYS_TO_EXAM } from "@/lib/cram/schedule";
 import { daysUntilExam } from "@/lib/exams/exam-insights";
@@ -287,6 +288,8 @@ export function TodayDashboard() {
       ) : null}
 
       <DemoGuideCard />
+      {isTeacher ? <VidaRealEntry teacher /> : null}
+      {profile.role === "student" || profile.role === "learner" ? <VidaRealEntry /> : null}
 
       {profile.role === "student" ? (
         <TodayStep step="Paso 2" label="Lo que viene">
