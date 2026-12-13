@@ -8,6 +8,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { libraryCopy } from "@/lib/i18n/library";
 import type { NotebookClassSummary, NotebookSubjectStats } from "@/lib/study/notebook-class-summary";
+import { LEARNING_PATH } from "@/lib/learning/progress";
 import { buildPressureQuizPath } from "@/lib/study/pressure-quiz";
 
 type NotebookSubjectHubProps = {
@@ -70,6 +71,9 @@ export function NotebookSubjectHub({
                 {t.quickUpload}
               </Link>
           )}
+          <Link href={LEARNING_PATH + "?vista=apuntes&materia=" + encodeURIComponent(subject)} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+              Practicar desde un PDF
+            </Link>
           <Link href={quizHref} className={buttonClasses({ variant: "secondary", size: "sm", className: "gap-1.5" })}>
               <Zap className="h-3.5 w-3.5" aria-hidden />
               {t.quickQuiz}

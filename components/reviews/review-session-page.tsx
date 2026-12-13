@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { useKampus } from "@/components/kampus/kampus-provider";
 import { PageHeader } from "@/components/layout/page-header";
+import { LearningEntry } from "@/components/learning/entry-card";
 import { VidaRealEntry } from "@/components/vida-real/entry-card";
 import { ReviewSession } from "@/components/reviews/review-session";
 
@@ -37,6 +38,7 @@ export function ReviewSessionPage() {
         title="Repetición espaciada"
         description="Tus tarjetas vuelven justo antes de que las olvides. Califica con honestidad y Kampus decide cuándo repasar cada una."
       />
+      <LearningEntry />
       <VidaRealEntry />
       <ReviewSession />
     </div>
