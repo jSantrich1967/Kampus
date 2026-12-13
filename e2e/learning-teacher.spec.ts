@@ -31,8 +31,8 @@ test("teacher prepares PDF-backed practice and checks the source before sharing"
   await page.getByText("Preparar una actividad desde un PDF",{exact:true}).click();
   await page.getByRole("button",{name:"Probar con un PDF de ejemplo",exact:true}).click();
   await page.getByRole("button",{name:"Preparar una pregunta de salida del PDF",exact:true}).click({timeout:30_000});
-  await expect(page.getByLabel("Pregunta nueva, sin pistas",{exact:true})).not.toHaveValue("");
-  await expect(page.getByLabel("Explicación para mostrar después del intento",{exact:true})).toHaveValue(/página [12] del PDF/);
+  await expect(page.getByRole("textbox",{name:"Pregunta nueva, sin pistas",exact:true})).not.toHaveValue("");
+  await expect(page.getByRole("textbox",{name:"Explicación para mostrar después del intento",exact:true})).toHaveValue(/página [12] del PDF/);
   await page.getByRole("button",{name:"Revisar actividad",exact:true}).click();
   await expect(page.getByRole("region",{name:"Vista previa de la pregunta de salida"})).toBeVisible();
   await page.getByRole("button",{name:"Generar código para asignar",exact:true}).click();
