@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeSwitch } from "@/components/appearance/theme-switch";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -51,7 +52,8 @@ export default function RecuperarPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#131318] p-6">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-kampus-lumina p-6 pt-20">
+      <ThemeSwitch className="absolute right-4 top-4" />
       <div className="mb-8 flex flex-col items-center">
         <Link href="/" className="flex flex-col items-center transition-colors">
           <KampusAnimatedLogo className="mb-4" />
@@ -59,7 +61,7 @@ export default function RecuperarPage() {
         </Link>
       </div>
 
-      <div className="kampus-auth-fade-up w-full max-w-md rounded-3xl border border-white/5 bg-[#1b1b20] p-8 shadow-2xl">
+      <div className="kampus-auth-fade-up w-full max-w-md rounded-3xl border border-white/5 bg-kampus-lumina-card p-8 shadow-2xl">
         <h1 className="mb-2 text-2xl font-bold text-white">{t.recoverTitle}</h1>
         <p className="mb-8 text-sm text-gray-400">{t.recoverDescription}</p>
 

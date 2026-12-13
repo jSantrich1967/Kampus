@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { ThemeSwitch } from "@/components/appearance/theme-switch";
 import { KampusLockup } from "@/components/brand/kampus-mark-svg";
 
 type LegalPageShellProps = {
@@ -12,19 +13,19 @@ type LegalPageShellProps = {
 
 export function LegalPageShell({ title, updated, children }: LegalPageShellProps) {
   return (
-    <div className="min-h-dvh bg-[#131318] text-white">
+    <div className="min-h-dvh bg-kampus-lumina text-white">
       <header className="border-b border-white/5">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
           <Link href="/" className="inline-flex items-center" aria-label="Kampus — Inicio">
             <KampusLockup className="text-lg" />
           </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm text-gray-400 transition-colors hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            Volver al inicio
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeSwitch compact />
+            <Link href="/" aria-label="Volver al inicio" className="inline-flex size-11 items-center justify-center gap-2 text-sm text-gray-400 transition-colors hover:text-white sm:w-auto">
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              <span className="hidden sm:inline">Volver al inicio</span>
+            </Link>
+          </div>
         </div>
       </header>
 

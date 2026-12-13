@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeSwitch } from "@/components/appearance/theme-switch";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -28,11 +29,12 @@ import { communityCopy } from "@/lib/i18n/community";
 import { wellbeingCopy } from "@/lib/i18n/wellbeing";
 
 type AppSidebarProps = {
+  showAppearance?: boolean;
   onNavigate?: () => void;
   luminaMode?: boolean;
 };
 
-export function AppSidebar({ onNavigate, luminaMode = false }: AppSidebarProps) {
+export function AppSidebar({ onNavigate, luminaMode = false, showAppearance = false }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, authUserId } = useKampus();
@@ -164,6 +166,7 @@ export function AppSidebar({ onNavigate, luminaMode = false }: AppSidebarProps) 
           </div>
         </div>
         <ContextSwitcher userId={authUserId} />
+        {showAppearance && <ThemeSwitch className="mt-3" />}
       </div>
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-6">

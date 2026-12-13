@@ -463,7 +463,7 @@ export function NotebookLibraryPanel({
 
                     {openMenuForSubject === nb.subject ? (
                       <div
-                        className="absolute right-0 top-9 z-20 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#131318]/95 shadow-2xl"
+                        className="absolute right-0 top-9 z-20 w-56 overflow-hidden rounded-xl border border-white/10 bg-kampus-lumina/95 shadow-2xl"
                         role="menu"
                         onPointerDown={(e) => {
                           e.preventDefault();
@@ -593,7 +593,7 @@ export function NotebookLibraryPanel({
               if (!deletingNotebook) setConfirmDelete(null);
             }}
           />
-          <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-[#1b1b20] p-6 shadow-2xl" role="alertdialog" aria-modal="true">
+          <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-kampus-lumina-card p-6 shadow-2xl" role="alertdialog" aria-modal="true">
             <h3 className="mb-2 text-xl font-bold text-white">¿Eliminar el cuaderno “{confirmDelete.subject}”?</h3>
             <p className="mb-6 text-sm text-gray-400">
               {confirmDelete.files > 0
@@ -631,7 +631,7 @@ export function NotebookLibraryPanel({
             aria-label="Cerrar"
             onClick={() => onCreateOpenChange?.(false)}
           />
-          <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-[#1b1b20] p-6 shadow-2xl">
+          <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-kampus-lumina-card p-6 shadow-2xl">
             <button
               type="button"
               className="absolute top-4 right-4 text-gray-400 hover:text-white"

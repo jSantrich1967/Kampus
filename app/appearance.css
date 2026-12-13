@@ -1,0 +1,218 @@
+/*
+ * Shared appearance tokens. In the light interface, the existing slate/gray
+ * utility palette represents UI foregrounds and surfaces. Brand colors,
+ * status backgrounds and the dark appearance stay intact.
+ */
+:root {
+  --kampus-switch-border: #343a53;
+  --kampus-switch-track: #131b2e;
+  --kampus-switch-text: #b8c1d7;
+  --kampus-switch-picked-bg: #32305b;
+  --kampus-switch-picked-ink: #f3efff;
+}
+
+html[data-kampus-theme="light"] {
+  color-scheme: light;
+  --color-kampus-bg: #f5f6fc;
+  --color-kampus-surface: #ffffff;
+  --color-kampus-elevated: #eceffd;
+  --color-kampus-border: #d5daea;
+  --color-kampus-accent: #5145cb;
+  --color-kampus-accent-strong: #4338ca;
+  --color-kampus-teal: #087568;
+  --color-kampus-lumina: #f7f7fc;
+  --color-kampus-lumina-card: #ffffff;
+  --color-kampus-lumina-panel: #ffffff;
+  --color-kampus-lumina-deep: #ebedf9;
+  --color-kampus-studio: #f2f4fb;
+  --kampus-switch-border: #c8cee2;
+  --kampus-switch-track: #f0f2fa;
+  --kampus-switch-text: #404d67;
+  --kampus-switch-picked-bg: #e2e3ff;
+  --kampus-switch-picked-ink: #342386;
+  --kampus-light-ink: #17213a;
+  --kampus-light-muted: #455370;
+
+  /* The previous dark surfaces use white as their foreground and subtle tint. */
+  --color-white: var(--kampus-light-ink);
+  --color-slate-50: #17213a;
+  --color-slate-100: #202b45;
+  --color-slate-200: #2e3b56;
+  --color-slate-300: #3a4965;
+  --color-slate-400: #485672;
+  --color-slate-500: #4e5d78;
+  --color-slate-600: #4a5974;
+  --color-slate-700: #d7deee;
+  --color-slate-800: #e5eaf6;
+  --color-slate-900: #ffffff;
+  --color-slate-950: #f1f4fd;
+  --color-gray-50: #17213a;
+  --color-gray-100: #202b45;
+  --color-gray-200: #2e3b56;
+  --color-gray-300: #3a4965;
+  --color-gray-400: #485672;
+  --color-gray-500: #52617d;
+  --color-gray-600: #4a5974;
+  --color-gray-700: #d7deee;
+  --color-gray-800: #e5eaf6;
+  --color-gray-900: #ffffff;
+  --color-gray-950: #f1f4fd;
+  --color-teal-950: #d2f0eb;
+  --color-amber-950: #fff0d4;
+}
+
+html[data-kampus-theme="light"] body {
+  color: var(--kampus-light-ink);
+  background: radial-gradient(1150px 590px at 12% -8%, #dfe0fc 0%, transparent 55%),
+    radial-gradient(820px 480px at 100% 0%, #d5f3f1 0%, transparent 50%),
+    var(--color-kampus-bg);
+}
+
+html[data-kampus-theme="light"] :focus-visible {
+  outline-color: #5145cb;
+}
+
+html[data-kampus-theme="light"] ::selection {
+  color: #251761;
+  background: #ded8ff;
+}
+
+.kampus-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--kampus-switch-border);
+  border-radius: 0.9rem;
+  background: var(--kampus-switch-track);
+  flex: none;
+}
+
+.kampus-theme-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 3.1rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.7rem;
+  color: var(--kampus-switch-text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.kampus-theme-choice-compact { min-width: 2.75rem; }
+
+/* The selected chip also paints correctly before React hydration. */
+html[data-kampus-theme="light"] .kampus-theme-choice[data-theme-choice="light"],
+html[data-kampus-theme="dark"] .kampus-theme-choice[data-theme-choice="dark"] {
+  background: var(--kampus-switch-picked-bg);
+  color: var(--kampus-switch-picked-ink);
+  box-shadow: inset 0 0 0 1px var(--kampus-switch-border);
+}
+
+.kampus-theme-choice:hover {
+  color: var(--kampus-switch-picked-ink);
+}
+
+/* High-contrast accents already used in buttons/buttons-in-links. */
+html[data-kampus-theme="light"] :where(
+  .bg-indigo-600, .bg-indigo-700, .bg-purple-600, .bg-purple-700,
+  .bg-violet-600, .bg-violet-700, .bg-blue-600, .bg-sky-700,
+  .bg-rose-600, .bg-red-600, .bg-emerald-700, .bg-teal-700,
+  .focus\:bg-indigo-600:focus, .kampus-on-accent
+) {
+  --color-white: #ffffff;
+}
+
+html[data-kampus-theme="light"] .kampus-primary-action {
+  color: #ffffff;
+  background: linear-gradient(110deg, #4338ca, #6d28d9);
+}
+html[data-kampus-theme="light"] .kampus-danger-action {
+  color: #ffffff;
+  background-color: #be123c;
+}
+
+html[data-kampus-theme="light"] :where(.bg-white) { background-color: #ffffff; }
+html[data-kampus-theme="light"] :where(.text-slate-900, .text-slate-950, .text-gray-900, .text-gray-950) {
+  color: var(--kampus-light-ink);
+}
+html[data-kampus-theme="light"] :where(.text-white\/40, .text-white\/45, .text-white\/50, .text-white\/55, .text-white\/60, .text-white\/70) {
+  color: var(--kampus-light-muted);
+}
+
+/* Category text needs a darker ink than its pastel status fill on a light surface. */
+html[data-kampus-theme="light"] :where(
+  [class*="text-purple-"], [class*="text-violet-"], [class*="text-indigo-"], [class*="text-fuchsia-"]
+):not(:where(.kampus-primary-action, .kampus-danger-action, .text-transparent)) { --kampus-category-ink: #51359c; }
+html[data-kampus-theme="light"] :where(
+  [class*="text-emerald-"], [class*="text-teal-"], [class*="text-green-"], [class*="text-lime-"]
+):not(:where(.kampus-primary-action, .kampus-danger-action, .text-transparent)) { --kampus-category-ink: #0c695a; }
+html[data-kampus-theme="light"] :where(
+  [class*="text-rose-"], [class*="text-red-"], [class*="text-pink-"]
+):not(:where(.kampus-primary-action, .kampus-danger-action, .text-transparent)) { --kampus-category-ink: #9d2447; }
+html[data-kampus-theme="light"] :where(
+  [class*="text-amber-"], [class*="text-orange-"], [class*="text-yellow-"]
+) { --kampus-category-ink: #805012; }
+html[data-kampus-theme="light"] :where(
+  [class*="text-blue-"], [class*="text-sky-"], [class*="text-cyan-"]
+) { --kampus-category-ink: #1b5684; }
+
+html[data-kampus-theme="light"] :where(
+  [class^="text-purple-"], [class*=" text-purple-"], [class^="text-violet-"], [class*=" text-violet-"],
+  [class^="text-indigo-"], [class*=" text-indigo-"], [class^="text-fuchsia-"], [class*=" text-fuchsia-"],
+  [class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-teal-"], [class*=" text-teal-"],
+  [class^="text-green-"], [class*=" text-green-"], [class^="text-lime-"], [class*=" text-lime-"],
+  [class^="text-rose-"], [class*=" text-rose-"], [class^="text-red-"], [class*=" text-red-"],
+  [class^="text-pink-"], [class*=" text-pink-"], [class^="text-amber-"], [class*=" text-amber-"],
+  [class^="text-orange-"], [class*=" text-orange-"], [class^="text-yellow-"], [class*=" text-yellow-"],
+  [class^="text-blue-"], [class*=" text-blue-"], [class^="text-sky-"], [class*=" text-sky-"],
+  [class^="text-cyan-"], [class*=" text-cyan-"]
+):not(:where(.kampus-primary-action, .kampus-danger-action, .text-transparent)) {
+  color: var(--kampus-category-ink, var(--kampus-light-ink));
+}
+
+html[data-kampus-theme="light"] :where(input, textarea, select).border {
+  border-color: #a5aec6;
+}
+html[data-kampus-theme="light"] :where(input, textarea)::placeholder {
+  color: #576581;
+}
+html[data-kampus-theme="light"] :where(.bg-black\/10, .bg-black\/15, .bg-black\/20, .bg-black\/25, .bg-black\/30, .bg-black\/35) {
+  background-color: #e9ecf7;
+}
+
+html[data-kampus-theme="light"] .kampus-glass-nav {
+  background: rgb(250 250 255 / 91%);
+  border-bottom-color: #dce0ed;
+}
+html[data-kampus-theme="light"] .kampus-lumina-glass-card {
+  background: #ffffff;
+  border-color: #d7dced;
+}
+html[data-kampus-theme="light"] .kampus-lumina-glass-card:hover {
+  background: #f7f8ff;
+  border-color: #9e93e5;
+}
+html[data-kampus-theme="light"] .kampus-lumina-sidebar {
+  background: rgb(247 247 253 / 95%);
+  border-color: #d7dced;
+}
+html[data-kampus-theme="light"] .kampus-lumina-nav-active {
+  background: linear-gradient(90deg, #e5dfff, #edf0ff);
+  color: #432992;
+}
+
+
+html[data-kampus-theme="light"] .kampus-card {
+  box-shadow: 0 16px 35px -28px rgb(35 49 90 / 56%), 0 2px 5px rgb(35 49 90 / 4%);
+}
+html[data-kampus-theme="light"] .kampus-hero-accent {
+  background-image: linear-gradient(100deg, #6241b4, #7e22ce);
+}
+html[data-kampus-theme="light"] :where(.bg-purple-600, .bg-violet-600):hover {
+  background-color: #6d28d9;
+}

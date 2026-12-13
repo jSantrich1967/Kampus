@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { ThemeSwitch } from "@/components/appearance/theme-switch";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { KampusAnimatedLogo } from "@/components/brand/kampus-animated-logo";
 import { useKampus } from "@/components/kampus/kampus-provider";
@@ -211,7 +212,8 @@ export function EmailAuthPanel({ mode }: EmailAuthPanelProps) {
   const registerHref = nextQuery ? `/register?next=${encodeURIComponent(nextQuery)}` : "/register";
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#131318] p-6">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-kampus-lumina p-6 pt-20">
+      <ThemeSwitch className="absolute right-4 top-4" />
       <div className="mb-8 flex flex-col items-center">
         <Link href="/" className="flex flex-col items-center transition-colors">
           <KampusAnimatedLogo className="mb-4" />
@@ -219,7 +221,7 @@ export function EmailAuthPanel({ mode }: EmailAuthPanelProps) {
         </Link>
       </div>
 
-      <div className="kampus-auth-fade-up w-full max-w-md rounded-3xl border border-white/5 bg-[#1b1b20] p-8 shadow-2xl">
+      <div className="kampus-auth-fade-up w-full max-w-md rounded-3xl border border-white/5 bg-kampus-lumina-card p-8 shadow-2xl">
         <h1 className="mb-2 text-2xl font-bold text-white">
           {mode === "login" ? t.loginTitle : t.registerTitle}
         </h1>

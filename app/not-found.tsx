@@ -3,7 +3,7 @@ import { ArrowLeft, Play } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#131318] px-6 text-center text-white">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-kampus-lumina px-6 text-center text-white">
       <p
         aria-hidden
         className="bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-8xl font-bold text-transparent"

@@ -146,7 +146,7 @@ export function SalesContactForm({ className, compact = false, onSuccess }: Sale
           >
             <option value="">Selecciona un rango</option>
             {SALES_STUDENT_RANGES.map((opt) => (
-              <option key={opt.value} value={opt.value} className="bg-[#1b1b20]">
+              <option key={opt.value} value={opt.value} className="bg-kampus-lumina-card">
                 {opt.label}
               </option>
             ))}
@@ -209,7 +209,7 @@ export function SalesContactModal({ open, onClose }: SalesContactModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="sales-contact-title"
-        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-[#1b1b20] p-6 shadow-2xl sm:p-8"
+        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-kampus-lumina-card p-6 shadow-2xl sm:p-8"
       >
         <button
           type="button"

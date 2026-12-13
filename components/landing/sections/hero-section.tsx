@@ -13,7 +13,7 @@ function ProductMockup() {
   return (
     <div className="relative">
       <div className="absolute inset-0 rounded-full bg-purple-600/20 blur-[120px]" aria-hidden />
-      <div className="relative rounded-3xl border border-white/10 bg-[#1a1a20]/95 p-6 shadow-2xl">
+      <div className="relative rounded-3xl border border-white/10 bg-kampus-lumina-panel/95 p-6 shadow-2xl">
         <div className="mb-1 flex items-center justify-between">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-purple-400">
             Tu misión de hoy
@@ -75,7 +75,7 @@ export function HeroSection({ exploreHref = "#funciones" }: HeroSectionProps) {
 
           <h1 className="text-5xl leading-[1.1] font-bold tracking-tight md:text-7xl">
             Deja de adivinar{" "}
-            <span className="bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent">
+            <span className="kampus-hero-accent bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent">
               qué estudiar
             </span>
           </h1>

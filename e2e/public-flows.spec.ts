@@ -134,3 +134,55 @@ test("a demo exam keeps its date, time budget and plan when returning from the T
   await expect(page.getByText("Diagnóstico: 1/1")).toBeVisible();
   await expect(page.getByRole("button", { name: "Marcar bloque 1 como pendiente" })).toBeVisible();
 });
+
+test("light and dark appearance follow the student across pages and reloads", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const root = page.locator("html");
+  const light = page.getByRole("button", { name: "Vista clara", exact: true });
+  const dark = page.getByRole("button", { name: "Vista oscura", exact: true });
+  await expect(root).toHaveAttribute("data-kampus-theme", "dark");
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  const heading = page.getByRole("heading", { name: /Deja de adivinar/ });
+  await expect(heading).toBeVisible();
+  const colorWhileDark = await heading.evaluate((element) => getComputedStyle(element).color);
+
+  await light.focus();
+  await light.press("Enter");
+  await expect(root).toHaveAttribute("data-kampus-theme", "light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(heading).not.toHaveCSS("color", colorWhileDark);
+  await expect(page.getByRole("link", { name: "Probar sin registrarme" })).toHaveCSS("color", "rgb(255, 255, 255)");
+  await page.screenshot({ animations: "disabled", path: testInfo.outputPath("light-home.png") });
+
+  await page.reload();
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Probar sin registrarme" }).click();
+  await expect(page).toHaveURL(/\/today/);
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Tu misión de hoy" })).toBeVisible();
+  await expect(page.locator("main#contenido")).toHaveCSS("color", "rgb(32, 43, 69)");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  expect(overflow).toBe(false);
+
+  await page.getByRole("link", { name: "Probar el diagnóstico gratis" }).click();
+  await expect(page.getByLabel("Fecha del examen")).toHaveCSS("color-scheme", "light");
+  await page.screenshot({ animations: "disabled", path: testInfo.outputPath("light-exam.png") });
+  await dark.click();
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Fecha del examen")).toHaveCSS("color-scheme", "dark");
+  await page.screenshot({ animations: "disabled", path: testInfo.outputPath("dark-exam.png") });
+  await page.goto("/login");
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Entrar", exact: true })).toBeVisible();
+});
+
+test("a saved light appearance is applied even before the app hydrates", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kampus.appearance.v1", "light"));
+  await page.route("**/_next/static/**", (route) =>
+    route.request().resourceType() === "script" ? route.abort() : route.continue(),
+  );
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-kampus-theme", "light");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+});

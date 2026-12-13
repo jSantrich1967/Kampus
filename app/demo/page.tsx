@@ -20,7 +20,7 @@ export default function DemoEntryPage() {
   }, [router, setProfile]);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#131318] px-6 text-center text-white">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-kampus-lumina px-6 text-center text-white">
       <Loader2 className="h-8 w-8 animate-spin text-purple-500" aria-hidden />
       <p className="text-sm text-gray-400">Preparando demo de Kampus…</p>
     </div>

@@ -138,7 +138,7 @@ export function LibraryQuickUploadModal({ target, onClose, onSuccess }: LibraryQ
         aria-label="Cerrar"
         onClick={handleClose}
       />
-      <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-[#1b1b20] p-6 shadow-2xl">
+      <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-kampus-lumina-card p-6 shadow-2xl">
         <button
           type="button"
           className="absolute top-4 right-4 text-gray-400 hover:text-white"

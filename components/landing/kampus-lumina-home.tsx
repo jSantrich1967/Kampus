@@ -10,7 +10,7 @@ import { TestimonialsSection } from "@/components/landing/sections/testimonials-
 
 export function KampusLuminaHome() {
   return (
-    <div className="overflow-x-hidden bg-[#131318] text-white selection:bg-purple-500/30">
+    <div className="overflow-x-hidden bg-kampus-lumina text-white selection:bg-purple-500/30">
       <KampusLuminaNav />
 
       <main>

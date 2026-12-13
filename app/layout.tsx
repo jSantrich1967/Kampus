@@ -3,9 +3,11 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 
 import { KampusProvider } from "@/components/kampus/kampus-provider";
 import { SwrProvider } from "@/components/providers/swr-provider";
+import { KAMPUS_THEME_BOOTSTRAP } from "@/lib/appearance/theme";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import "./globals.css";
+import "./appearance.css";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -42,7 +44,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${inter.variable} ${jetbrains.variable}`}>
+    <html lang="es" data-kampus-theme="dark" suppressHydrationWarning className={`${inter.variable} ${jetbrains.variable}`}>
+      <head>
+        {/* A fixed, local bootstrap restores the preference before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: KAMPUS_THEME_BOOTSTRAP }} />
+      </head>
       <body className="min-h-dvh antialiased">
         <KampusProvider>
           <SwrProvider>{children}</SwrProvider>

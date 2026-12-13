@@ -12,6 +12,11 @@
   --color-kampus-accent: #818cf8;
   --color-kampus-accent-strong: #6366f1;
   --color-kampus-teal: #2dd4bf;
+  --color-kampus-lumina: #131318;
+  --color-kampus-lumina-card: #1b1b20;
+  --color-kampus-lumina-panel: #1a1a20;
+  --color-kampus-lumina-deep: #0a0a0d;
+  --color-kampus-studio: #0e0e13;
 }
 
 html {

@@ -61,8 +61,8 @@ function SectionsViewerInner() {
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#0a0a0d] text-white">
-      <header className="sticky top-0 z-[60] border-b border-white/10 bg-[#131318]/95 backdrop-blur-md">
+    <div className="flex min-h-dvh flex-col bg-kampus-lumina-deep text-white">
+      <header className="sticky top-0 z-[60] border-b border-white/10 bg-kampus-lumina/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <Link
@@ -140,11 +140,11 @@ function SectionsViewerInner() {
         <code className="text-purple-300">components/landing/{active.file}</code>
       </div>
 
-      <div className="flex-1 overflow-x-hidden bg-[#131318]">
+      <div className="flex-1 overflow-x-hidden bg-kampus-lumina">
         <SectionCanvas sectionId={activeId} />
       </div>
 
-      <footer className="border-t border-white/10 bg-[#131318] px-4 py-3">
+      <footer className="border-t border-white/10 bg-kampus-lumina px-4 py-3">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 text-xs text-gray-500">
           <span>
             Sección {activeIndex + 1} de {PREVIEWABLE.length}
@@ -173,7 +173,7 @@ export function LandingSectionsViewer() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-[#131318] text-gray-400">
+        <div className="flex min-h-dvh items-center justify-center bg-kampus-lumina text-gray-400">
           Cargando visor…
         </div>
       }

@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
+import { ThemeSwitch } from "@/components/appearance/theme-switch";
 import { FeedbackFab } from "@/components/feedback/feedback-fab";
 
 import { KampusLogo } from "@/components/brand/kampus-logo";
@@ -66,14 +67,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               "md:border-r md:border-amber-400/25 md:bg-slate-950/85 md:bg-gradient-to-b md:from-slate-950 md:via-slate-950/95 md:to-amber-950/25",
           )}
         >
-          <AppSidebar luminaMode={luminaStudy} />
+          <AppSidebar luminaMode={luminaStudy} showAppearance />
         </div>
       ) : null}
 
       <div
         className={cn(
           "relative z-[1] min-h-dvh min-w-0 md:pl-64",
-          luminaStudy ? "bg-[#0e0e13]" : "bg-kampus-bg",
+          luminaStudy ? "bg-kampus-studio" : "bg-kampus-bg",
         )}
       >
         <header
@@ -85,16 +86,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         >
           <KampusLogo variant="header" className="shrink-0" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="mt-0.5 min-h-11 min-w-11 shrink-0 touch-manipulation px-2"
-            aria-label={open ? "Cerrar navegación" : "Abrir navegación"}
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ThemeSwitch compact />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="mt-0.5 min-h-11 min-w-11 shrink-0 touch-manipulation px-2"
+              aria-label={open ? "Cerrar navegación" : "Abrir navegación"}
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+          </div>
         </header>
 
         {!isDesktop ? (
@@ -117,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
               aria-hidden={!open}
             >
-              {open ? <AppSidebar luminaMode={luminaStudy} /> : null}
+              {open ? <AppSidebar luminaMode={luminaStudy} showAppearance /> : null}
             </aside>
           </>
         ) : null}
