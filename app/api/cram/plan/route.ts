@@ -10,6 +10,7 @@ import { getClientIpKey, tryConsumeRateToken } from "@/lib/rate-limit/ip-bucket"
 import { cramModeRateLimits } from "@/lib/rate-limit/openai-defaults";
 import { consumeDailyUserQuota } from "@/lib/rate-limit/user-quota";
 import { planRequestSchema, planResultSchema } from "@/lib/schemas/cram";
+import { fitsStudyWindow, buildStudySchedule } from "@/lib/cram/schedule";
 import { honestPlanText } from "@/lib/study/plan-honesty";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -104,7 +105,6 @@ export async function POST(req: Request) {
         .map((d) => `- ${d.topic}: ${d.correct}/${d.total} correctas`)
         .join("\n");
 
-      const keys = Object.keys(planResultSchema.shape).join(", ");
       const prompt = `Eres un tutor experto armando un plan de repaso de emergencia antes de un examen.
 Materia: ${body.subject}.
 Días hasta el examen: ${body.daysLeft}. Horas de estudio por día: ${body.hoursPerDay} (total ${totalMinutes} minutos).
@@ -120,6 +120,7 @@ Arma el plan con estas reglas:
 - Un tema está dominado cuando correctas es igual a total. Si todos están dominados, no hay punto débil: prohibido escribir "fallaste", "0/1" o "punto débil". El plan es repaso y un simulacro.
 - Solo puedes decir "fallaste N/M" si N es menor que M y esos números están en el diagnóstico.
 - kind: "study" (estudiar tema), "practice" (ejercicios/duelo), "mock" (simulacro), "review" (repaso ligero).
+- Cada día es un número entre 1 y la cantidad de días indicados. Suma los minutos por día y no excedas ${Math.floor(body.hoursPerDay * 60)} minutos en ningún día.
 - La suma de minutos debe acercarse al total disponible (${totalMinutes} min).
 Responde ÚNICAMENTE con un objeto JSON válido con esta forma exacta:
 {"headline":"...","blocks":[{"day":1,"title":"...","why":"...","minutes":45,"actions":["..."],"kind":"study"}]}
@@ -159,7 +160,7 @@ Sin texto antes ni después del JSON.`;
       }
 
       const scores = body.diagnostic;
-      const plan = {
+      const generated = {
         headline: honestPlanText(result.data.headline, scores),
         blocks: result.data.blocks.map((block) => ({
           ...block,
@@ -169,6 +170,9 @@ Sin texto antes ni después del JSON.`;
         })),
       };
 
+      const plan = fitsStudyWindow(generated.blocks, body.daysLeft, body.hoursPerDay)
+        ? generated
+        : buildStudySchedule(body.subject, body.topics, scores, body.daysLeft, body.hoursPerDay);
       return NextResponse.json({ plan });
     });
   } catch (e) {

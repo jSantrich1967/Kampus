@@ -1,6 +1,6 @@
 export type MathSegment = { kind: "text" | "math"; value: string };
 
-const DELIMITED = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+const DELIMITED = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
 const LATEX_COMMAND = /\\[a-zA-Z]+(?:\{[^{}]*\})*/g;
 
 function looksLikeFormula(value: string): boolean {
@@ -34,10 +34,26 @@ export function splitMathSegments(input: string): MathSegment[] {
   for (const match of text.matchAll(DELIMITED)) {
     const start = match.index ?? 0;
     if (start > last) pushChunk(text.slice(last, start), parts);
-    const math = (match[1] ?? match[2] ?? "").trim();
+    const math = (match[1] ?? match[2] ?? match[3] ?? match[4] ?? "").trim();
     if (math) parts.push({ kind: "math", value: math });
     last = start + match[0].length;
   }
   pushChunk(text.slice(last), parts);
   return parts.length > 0 ? parts : [{ kind: "text", value: text }];
+}
+
+/** Fallback name for interactive options whose visible MathML may not name the control. */
+export function mathChoiceLabel(input: string) {
+  const parts = splitMathSegments(input);
+  if (!parts.some(({ kind }) => kind === "math")) return undefined;
+  return parts.map(({ kind, value }) => kind === "text" ? value : value
+    .replace(/\\(?:dfrac|tfrac|frac)\{([^{}]+)\}\{([^{}]+)\}/g, "$1 sobre $2")
+    .replace(/\^(?:\{([^{}]+)\}|([^\s+\-]+))/g, (_m, group, single) => " elevado a " + (group ?? single) + " ")
+    .replace(/\\cdot|\\times/g, " por ")
+    .replace(/\\sqrt/g, " raíz de ")
+    .replace(/\\int/g, " integral de ")
+    .replace(/\\infty/g, " infinito ")
+    .replace(/[{}]/g, "")
+    .replace(/\\[,!;]/g, " "),
+  ).join("").replace(/\s+/g, " ").trim() || input;
 }

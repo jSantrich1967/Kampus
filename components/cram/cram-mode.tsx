@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { AlarmClock, CheckCircle2, ChevronRight, ClipboardCheck, FlaskConical, Loader2, Sparkles, Swords } from "lucide-react";
 
@@ -13,7 +14,13 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import type { DiagnoseQuestion, PlanBlock } from "@/lib/schemas/cram";
 import { isDemoBrowser, markDemoBrowser } from "@/lib/demo/demo-session";
 import { MathText } from "@/components/study/math-text";
-import { reviewDiagnosis, scoreDiagnosis } from "@/lib/study/diagnose-review";
+import { reviewDiagnosis, scoreDiagnosis, scoreDiagnosisTopics } from "@/lib/study/diagnose-review";
+import { matchesDiagnosisKey } from "@/lib/study/diagnose-equivalence";
+import { mathChoiceLabel } from "@/lib/study/math-segments";
+import { readCramRun, writeCramRun, type CramRun } from "@/lib/cram/plan-session";
+import {
+  addCalendarDays, buildStudySchedule, calendarDaysLeft, fitsStudyWindow, localISODate, MAX_DAYS_TO_EXAM,
+} from "@/lib/cram/schedule";
 import { honestPlanText } from "@/lib/study/plan-honesty";
 import { preferredProfileSubject } from "@/lib/study/preferred-subject";
 import { cn } from "@/lib/cn";
@@ -29,19 +36,21 @@ const KIND_STYLE: Record<PlanBlock["kind"], { label: string; className: string }
   review: { label: "Repaso", className: "bg-emerald-500/15 text-emerald-300" },
 };
 
-function planStorageKey(subject: string, daysLeft: number) {
-  return `cram-plan:${subject.trim().toLowerCase()}:${daysLeft}`;
-}
-
 export function CramMode() {
-  const { profile, hydrated, authUserId } = useKampus();
+  const { profile, hydrated, authUserId, authReady } = useKampus();
+  const search = useSearchParams();
+  const requestedSubject = (search.get("subject") ?? "").trim().slice(0, 120);
+  const requestedDate = search.get("examDate") ?? "";
+  const loggedIn = Boolean(authUserId);
 
   const [step, setStep] = useState<Step>("setup");
-  const [subject, setSubject] = useState("");
-  const manualSubjectRef = useRef(false);
+  const [subject, setSubject] = useState(requestedSubject);
+  const manualSubjectRef = useRef(Boolean(requestedSubject));
   const [topics, setTopics] = useState("");
-  const [daysLeft, setDaysLeft] = useState(1);
+  const [today, setToday] = useState("");
+  const [examDate, setExamDate] = useState(requestedDate);
   const [hoursPerDay, setHoursPerDay] = useState(2);
+  const [savedPlanDays, setSavedPlanDays] = useState<number | null>(null);
 
   const [diagLoading, setDiagLoading] = useState(false);
   const [diagError, setDiagError] = useState<string | null>(null);
@@ -55,70 +64,92 @@ export function CramMode() {
   const [planError, setPlanError] = useState<string | null>(null);
   const [proGate, setProGate] = useState<null | "taste" | "plan">(null);
   const [checked, setChecked] = useState<Record<number, boolean>>({});
+  const [excludedItems, setExcludedItems] = useState<number[]>([]);
+  const [adjusted, setAdjusted] = useState(false);
 
-  const loggedIn = Boolean(authUserId);
   const [demo, setDemo] = useState(false);
+  const owner = authUserId ? "account:" + authUserId : demo ? "demo" : null;
+  const [loadedOwner, setLoadedOwner] = useState<string | null | undefined>(undefined);
   useEffect(() => {
+    setToday(localISODate());
     if (!isDemoBrowser()) return;
-    // The server only accepts the cookie. Refresh it when the browser still remembers the demo.
+    // The diagnosis endpoint needs the cookie, not just the browser marker.
     markDemoBrowser();
     setDemo(true);
   }, []);
-  const canStartDiagnostic = loggedIn || demo;
 
-  // Mantener la materia alineada con el perfil sincronizado: antes solo se
-  // fijaba en el primer render y quedaba la materia anterior (p. ej. Cálculo)
-  // aunque el perfil activo ya estuviera en Finanzas.
   useEffect(() => {
-    if (!hydrated || manualSubjectRef.current) return;
+    if (!authReady || !today || loadedOwner === owner) return;
+    const saved = owner ? readCramRun(owner, today) : null;
+    const restore = saved &&
+      (!requestedSubject || requestedSubject.toLowerCase() === saved.subject.toLowerCase()) &&
+      (!requestedDate || requestedDate === saved.examDate) ? saved : null;
+    manualSubjectRef.current = Boolean(restore || requestedSubject);
+    setSubject(restore?.subject ?? requestedSubject);
+    setTopics(restore?.topics ?? "");
+    setExamDate(restore?.examDate ?? requestedDate);
+    setHoursPerDay(restore?.hoursPerDay ?? 2);
+    setQuestions(restore?.questions ?? []);
+    setAnswers(restore?.answers ?? []);
+    setExcludedItems(restore?.excluded ?? []);
+    setPlan(restore?.plan ?? null);
+    setSavedPlanDays(restore?.planDays ?? null);
+    setChecked(restore?.checked ?? {});
+    setStep(restore ? "plan" : "setup");
+    setProGate(null);
+    setDiagError(null);
+    setPlanError(null);
+    setAdjusted(false);
+    setLoadedOwner(owner);
+  }, [authReady, loadedOwner, owner, requestedDate, requestedSubject, today]);
+
+  useEffect(() => {
+    if (!hydrated || loadedOwner === undefined || manualSubjectRef.current) return;
     const preferred = preferredProfileSubject(profile);
     if (preferred && subject !== preferred) setSubject(preferred);
-  }, [hydrated, profile, subject]);
+  }, [hydrated, loadedOwner, profile, subject]);
 
-  useEffect(() => {
-    if (step === "plan" && plan) {
-      try {
-        const raw = localStorage.getItem(planStorageKey(subject, daysLeft));
-        if (raw) setChecked(JSON.parse(raw));
-      } catch {
-        /* ignore */
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  const daysLeft = calendarDaysLeft(today, examDate);
+  const validDate = daysLeft !== null && daysLeft >= 0 && daysLeft <= MAX_DAYS_TO_EXAM;
+  const planningDays = savedPlanDays ?? Math.max(1, daysLeft ?? 1);
+  const diagnosisReview = useMemo(() => reviewDiagnosis(questions, answers), [questions, answers]);
+  const excludedSet = useMemo(() => new Set(excludedItems), [excludedItems]);
+  const diagScore = useMemo(() => scoreDiagnosis(diagnosisReview, excludedSet), [diagnosisReview, excludedSet]);
+  const topicScores = useMemo(() => scoreDiagnosisTopics(diagnosisReview, excludedSet), [diagnosisReview, excludedSet]);
 
-  function toggleCheck(i: number) {
-    setChecked((c) => {
-      const next = { ...c, [i]: !c[i] };
-      try {
-        localStorage.setItem(planStorageKey(subject, daysLeft), JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+  function saveRun(nextPlan: Plan, nextChecked: Record<number, boolean>, excluded: number[], planDays = planningDays) {
+    if (!owner) return;
+    const run: CramRun = {
+      subject: subject.trim(), examDate, hoursPerDay, planDays, topics: topics.trim(),
+      questions, answers, excluded, plan: nextPlan, checked: nextChecked,
+    };
+    writeCramRun(owner, run);
   }
 
-  const topicScores = useMemo(() => {
-    const map = new Map<string, { correct: number; total: number }>();
-    questions.forEach((q, i) => {
-      const entry = map.get(q.topic) ?? { correct: 0, total: 0 };
-      entry.total += 1;
-      if (answers[i] === q.answerIndex) entry.correct += 1;
-      map.set(q.topic, entry);
-    });
-    return [...map.entries()].map(([topic, s]) => ({ topic, correct: s.correct, total: s.total }));
-  }, [questions, answers]);
+  function toggleCheck(i: number) {
+    if (!plan) return;
+    const next = { ...checked, [i]: !checked[i] };
+    setChecked(next);
+    saveRun(plan, next, excludedItems);
+  }
 
-  const [excludedItems, setExcludedItems] = useState<number[]>([]);
-  const diagnosisReview = useMemo(() => reviewDiagnosis(questions, answers), [questions, answers]);
-  const diagScore = useMemo(
-    () => scoreDiagnosis(diagnosisReview, new Set(excludedItems)),
-    [diagnosisReview, excludedItems],
-  );
+  function toggleExclusion(index: number) {
+    if (!plan) return;
+    const next = excludedSet.has(index) ? excludedItems.filter((i) => i !== index) : [...excludedItems, index];
+    const scores = scoreDiagnosisTopics(diagnosisReview, new Set(next));
+    const rebuilt = buildStudySchedule(subject, topics, scores, planningDays, hoursPerDay);
+    // Only preserve progress when the complete activity stayed identical.
+    const completed = new Set(plan.blocks.filter((_, i) => checked[i]).map((b) => JSON.stringify(b)));
+    const nextChecked = Object.fromEntries(rebuilt.blocks.flatMap((b, i) => completed.has(JSON.stringify(b)) ? [[i, true]] : []));
+    setExcludedItems(next);
+    setPlan(rebuilt);
+    setChecked(nextChecked);
+    setAdjusted(true);
+    saveRun(rebuilt, nextChecked, next);
+  }
 
   async function startDiagnostic() {
-    if (diagLoading || subject.trim().length < 2) return;
+    if (diagLoading || !owner || !validDate || subject.trim().length < 2) return;
     setDiagLoading(true);
     setDiagError(null);
     try {
@@ -141,6 +172,7 @@ export function CramMode() {
       }
       if (!res.ok || !data.questions?.length) throw new Error(data.error || "No se pudo generar el diagnóstico.");
       setQuestions(data.questions);
+      setExcludedItems([]);
       setAnswers(data.questions.map(() => null));
       setQIndex(0);
       setPicked(null);
@@ -200,7 +232,7 @@ export function CramMode() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           subject: subject.trim(),
-          daysLeft,
+          daysLeft: planningDays,
           hoursPerDay,
           topics: topics.trim(),
           diagnostic: topicScores,
@@ -214,13 +246,13 @@ export function CramMode() {
         return;
       }
       if (!res.ok || !data.plan) throw new Error(data.error || "No se pudo armar el plan.");
-      setPlan(data.plan);
+      const next = fitsStudyWindow(data.plan.blocks, planningDays, hoursPerDay)
+        ? data.plan : buildStudySchedule(subject, topics, topicScores, planningDays, hoursPerDay);
+      setPlan(next);
       setChecked({});
-      try {
-        localStorage.removeItem(planStorageKey(subject.trim(), daysLeft));
-      } catch {
-        /* ignore */
-      }
+      setSavedPlanDays(planningDays);
+      setAdjusted(false);
+      saveRun(next, {}, excludedItems);
       setStep("plan");
     } catch (e) {
       setPlanError(
@@ -238,7 +270,12 @@ export function CramMode() {
   }
 
   function restart() {
+    if (owner) writeCramRun(owner, null);
     setStep("setup");
+    setSavedPlanDays(null);
+    setChecked({});
+    setExcludedItems([]);
+    setAdjusted(false);
     setQuestions([]);
     setPlan(null);
     setDiagError(null);
@@ -246,7 +283,7 @@ export function CramMode() {
     setProGate(null);
   }
 
-  if (!hydrated) return <div className="text-sm text-slate-400">Cargando…</div>;
+  if (!hydrated || !authReady || loadedOwner !== owner) return <div className="text-sm text-slate-400">Cargando…</div>;
 
   if (profile.role !== "student" && profile.role !== "learner") {
     return (
@@ -287,7 +324,7 @@ export function CramMode() {
   }
 
   const current = questions[qIndex];
-  const doneCount = plan ? Object.values(checked).filter(Boolean).length : 0;
+  const doneCount = plan ? plan.blocks.filter((_, i) => checked[i]).length : 0;
   const progress = plan && plan.blocks.length > 0 ? Math.round((doneCount / plan.blocks.length) * 100) : 0;
 
   return (
@@ -303,7 +340,7 @@ export function CramMode() {
           <CardHeader>
             <CardTitle className="text-base">Demo acotada</CardTitle>
             <CardDescription>
-              Puedes hacer un diagnóstico de prueba, una vez. El plan de estudio completo sigue siendo de Pro y esta demo no usa una cuenta real.
+              Prueba un diagnóstico y un plan sin cuenta. El plan queda en esta pestaña, sin guardarse en el servidor. Para el uso continuo necesitas Pro.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -330,8 +367,10 @@ export function CramMode() {
           <div className="space-y-4 px-6 pb-6">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">Materia</label>
+                <label htmlFor="cram-subject" className="mb-1 block text-xs font-medium text-slate-300">Materia</label>
                 <input
+                  id="cram-subject"
+                  maxLength={120}
                   value={subject}
                   onChange={(e) => {
                     manualSubjectRef.current = true;
@@ -342,8 +381,10 @@ export function CramMode() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">Temas (opcional, separados por coma)</label>
+                <label htmlFor="cram-topics" className="mb-1 block text-xs font-medium text-slate-300">Temas (opcional, separados por coma)</label>
                 <input
+                  id="cram-topics"
+                  maxLength={600}
                   value={topics}
                   onChange={(e) => setTopics(e.target.value)}
                   placeholder="Ej.: cinemática, caída libre, vectores"
@@ -351,34 +392,40 @@ export function CramMode() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">El examen es en…</label>
-                <select
-                  value={daysLeft}
-                  onChange={(e) => setDaysLeft(Number(e.target.value))}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
-                >
-                  {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                    <option key={d} value={d} className="bg-slate-900">
-                      {d === 1 ? "Mañana" : `En ${d} días`}
-                    </option>
-                  ))}
-                </select>
+                <label htmlFor="cram-exam-date" className="mb-1 block text-xs font-medium text-slate-300">Fecha del examen</label>
+                <input
+                  id="cram-exam-date"
+                  type="date"
+                  value={examDate}
+                  min={today}
+                  max={today ? addCalendarDays(today, MAX_DAYS_TO_EXAM) : undefined}
+                  aria-describedby="cram-date-hint"
+                  onChange={(e) => setExamDate(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white [color-scheme:dark]"
+                />
+                <p id="cram-date-hint" className="mt-1 text-xs text-slate-400">
+                  {validDate
+                    ? daysLeft === 0 ? "El examen es hoy. Planifica solo el tiempo que te queda."
+                      : "Faltan " + daysLeft + (daysLeft === 1 ? " día." : " días.")
+                    : "Escoge una fecha entre hoy y los próximos 30 días."}
+                </p>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">Horas por día</label>
+                <label htmlFor="cram-hours" className="mb-1 block text-xs font-medium text-slate-300">Tiempo disponible por día</label>
                 <select
+                  id="cram-hours"
                   value={hoursPerDay}
                   onChange={(e) => setHoursPerDay(Number(e.target.value))}
                   className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
                 >
-                  {[1, 2, 3, 4, 5, 6].map((h) => (
-                    <option key={h} value={h} className="bg-slate-900">{h} h</option>
+                  {[0.5, 1, 1.5, 2, 3, 4, 5, 6].map((h) => (
+                    <option key={h} value={h} className="bg-slate-900">{h < 1 ? "30 min" : h === 1.5 ? "1 h 30 min" : h + " h"}</option>
                   ))}
                 </select>
               </div>
             </div>
             {diagError && <p role="alert" className="text-sm font-medium text-red-300">{diagError}</p>}
-            <Button onClick={startDiagnostic} disabled={diagLoading || !canStartDiagnostic || subject.trim().length < 2} className="w-full md:w-auto">
+            <Button onClick={startDiagnostic} disabled={diagLoading || !owner || !validDate || subject.trim().length < 2} className="w-full md:w-auto">
               {diagLoading ? (
                 <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Preparando diagnóstico…</span>
               ) : (
@@ -402,11 +449,12 @@ export function CramMode() {
             <div className="space-y-2">
               {current.options.map((opt, i) => {
                 const isPicked = picked === i;
-                const isCorrect = picked !== null && i === current.answerIndex;
+                const isCorrect = picked !== null && matchesDiagnosisKey(current.options, current.answerIndex, i);
                 return (
                   <button
                     key={i}
                     type="button"
+                    aria-label={mathChoiceLabel(opt)}
                     onClick={() => answerCurrent(i)}
                     disabled={picked !== null}
                     className={cn(
@@ -423,9 +471,15 @@ export function CramMode() {
               })}
             </div>
             {picked !== null && (
+              <p role="status" className="text-sm text-slate-200">
+                {matchesDiagnosisKey(current.options, current.answerIndex, picked)
+                  ? "Respuesta correcta." : "La respuesta no coincide con la clave."}
+              </p>
+            )}
+            {picked !== null && (
               <Button onClick={nextQuestion} disabled={planLoading} className="w-full md:w-auto">
                 {planLoading ? (
-                  <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Armándo tu plan…</span>
+                  <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Armando tu plan…</span>
                 ) : (
                   <span className="flex items-center gap-2">
                     {qIndex + 1 >= questions.length ? "Ver mi plan" : "Siguiente"} <ChevronRight className="h-4 w-4" aria-hidden />
@@ -453,15 +507,20 @@ export function CramMode() {
                 </CardHeader>
                 <div className="px-6 pb-6">
                   <div className="mb-1 flex items-center justify-between text-xs text-slate-300">
-                    <span>Diagnóstico: {diagScore.correct}/{diagScore.total}</span>
+                    <span>Diagnóstico: {diagScore.total ? diagScore.correct + "/" + diagScore.total : "sin preguntas contadas"}</span>
                     <span>{doneCount}/{plan.blocks.length} bloques · {progress}%</span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-white/10">
                     <div className="h-full rounded-full bg-violet-400 transition-all" style={{ width: `${progress}%` }} />
                   </div>
                   <p className="mt-3 text-xs text-slate-400">
-                    Esta cifra compara tu opción con la clave guardada. No es una nota oficial. Quitar una pregunta cambia este conteo; los bloques de abajo ya quedaron armados.
+                    Esta cifra compara tus respuestas con la clave. No es una nota oficial. Si quitas o vuelves a contar una pregunta, también se ajusta el plan.
                   </p>
+                  {adjusted && (
+                    <p role="status" className="mt-2 text-sm text-emerald-300">
+                      Plan ajustado a las preguntas que cuentan. El avance se conserva solo en los bloques que no cambiaron.
+                    </p>
+                  )}
                   <ul className="mt-3 space-y-2">
                     {diagnosisReview.map((item) => {
                       const excluded = excludedItems.includes(item.index);
@@ -480,13 +539,7 @@ export function CramMode() {
                             <button
                               type="button"
                               className="mt-1 text-violet-200 underline"
-                              onClick={() =>
-                                setExcludedItems((current) =>
-                                  current.includes(item.index)
-                                    ? current.filter((index) => index !== item.index)
-                                    : [...current, item.index],
-                                )
-                              }
+                              onClick={() => toggleExclusion(item.index)}
                             >
                               {excluded ? "Volver a contar esta pregunta" : "No contar esta pregunta"}
                             </button>
@@ -539,7 +592,7 @@ export function CramMode() {
               })}
 
               <div className="flex flex-wrap gap-2">
-                <Link href={`/tutor?subject=${encodeURIComponent(subject.trim())}`} className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20">
+                <Link href={{ pathname: "/tutor", query: { subject: subject.trim(), from: "exam-plan" } }} className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20">
                   <Sparkles className="h-4 w-4" aria-hidden /> Reforzar con el Tutor IA
                 </Link>
                 <Link href="/duelos/practica?autostart=1" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20">
@@ -557,7 +610,7 @@ export function CramMode() {
                 <CardDescription>{planError || "Inténtalo de nuevo."}</CardDescription>
               </CardHeader>
               <div className="px-6 pb-6">
-                <Button variant="secondary" onClick={restart}>Empezar de nuevo</Button>
+                <Button variant="secondary" onClick={buildPlan} disabled={planLoading}>Reintentar con el mismo diagnóstico</Button>
               </div>
             </Card>
           )}

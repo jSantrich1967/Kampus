@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import { InstitutionConsole } from "@/components/institution/institution-console
 import { CramMode } from "@/components/cram/cram-mode";
 import { defaultProfile } from "@/lib/schemas/profile";
 import { FAQS, PRICING_PLANS } from "@/lib/landing/content";
+import { addCalendarDays, localISODate } from "@/lib/cram/schedule";
 import { suggestFeedback, suggestScore } from "@/lib/teacher-copilot";
 
 const session = vi.hoisted(() => ({
@@ -27,16 +28,20 @@ vi.mock("@/components/kampus/kampus-provider", () => ({
     },
     locale: "es",
     hydrated: true,
+    authReady: true,
     authUserId: session.authUserId,
     setProfile: () => undefined,
   }),
 }));
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 
 vi.mock("@/lib/supabase/env", () => ({ isSupabaseConfigured: () => false }));
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 describe("remaining product gaps", () => {
@@ -70,6 +75,8 @@ describe("remaining product gaps", () => {
     render(createElement(CramMode));
 
     expect(screen.getByText("Demo acotada")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Empezar diagnóstico/ })).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("Fecha del examen"), { target: { value: addCalendarDays(localISODate(), 5) } });
     expect(screen.getByRole("button", { name: /Empezar diagnóstico/ })).toHaveProperty("disabled", false);
 
     cleanup();

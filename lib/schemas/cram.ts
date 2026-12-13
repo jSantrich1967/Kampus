@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { MAX_DAYS_TO_EXAM, MAX_PLAN_BLOCKS } from "../cram/schedule";
 
 export const diagnoseQuestionSchema = z.object({
   topic: z.string().max(120),
-  question: z.string().max(1200),
-  options: z.array(z.string().max(400)).length(4),
+  question: z.string().trim().min(1).max(1200),
+  options: z.array(z.string().trim().min(1).max(400)).length(4),
   answerIndex: z.number().int().min(0).max(3),
 });
 
@@ -20,7 +21,7 @@ export const topicScoreSchema = z.object({
 
 export const planRequestSchema = z.object({
   subject: z.string().trim().min(2).max(120),
-  daysLeft: z.number().int().min(1).max(14),
+  daysLeft: z.number().int().min(1).max(MAX_DAYS_TO_EXAM),
   hoursPerDay: z.number().min(0.5).max(12),
   topics: z.string().trim().max(600).default(""),
   // Puede venir vacío: el servidor intenta pre-llenarlo con el último
@@ -39,7 +40,7 @@ export const planBlockSchema = z.object({
 
 export const planResultSchema = z.object({
   headline: z.string().max(280),
-  blocks: z.array(planBlockSchema).min(1).max(24),
+  blocks: z.array(planBlockSchema).min(1).max(MAX_PLAN_BLOCKS),
 });
 
 export type DiagnoseQuestion = z.infer<typeof diagnoseQuestionSchema>;

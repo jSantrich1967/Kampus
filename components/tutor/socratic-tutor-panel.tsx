@@ -20,6 +20,7 @@ import { subjectToPathSegment } from "@/lib/notebooks/paths";
 import type { NotebookDocumentRow } from "@/lib/notebooks/types";
 import { isUsefulExtractedText } from "@/lib/rescue/extract-text-quality";
 import { preferredProfileSubject } from "@/lib/study/preferred-subject";
+import { isDemoBrowser } from "@/lib/demo/demo-session";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
@@ -96,6 +97,8 @@ export function SocraticTutorPanel() {
   const { profile, authUserId } = useKampus();
   const searchParams = useSearchParams();
   const t = tutorCopy.es;
+  const fromExamPlan = searchParams.get("from") === "exam-plan";
+  const [demoMode, setDemoMode] = useState(false);
   const [subject, setSubject] = useState("");
   const [messages, setMessages] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState("");
@@ -119,15 +122,17 @@ export function SocraticTutorPanel() {
 
   useEffect(() => {
     const stored = loadStored();
+    setDemoMode(isDemoBrowser());
     const paramSubject = (searchParams.get("subject") ?? "").trim();
     const notebookSlug = (searchParams.get("notebook") ?? "").trim();
-    if (stored) {
+    if (paramSubject) {
+      const requested = paramSubject.slice(0, 120);
+      setSubject(requested);
+      setMessages(stored?.subject === requested ? stored.messages : []);
+      manualSubjectRef.current = true;
+    } else if (stored) {
       setSubject(stored.subject);
       setMessages(stored.messages);
-    } else if (paramSubject) {
-      // El Tutor se abrió desde un cuaderno u otro módulo con materia.
-      setSubject(paramSubject.slice(0, 120));
-      manualSubjectRef.current = true;
     } else if (profile.subjects?.[0]) {
       setSubject(profile.subjects[0]);
     }
@@ -235,7 +240,7 @@ export function SocraticTutorPanel() {
         setBusy(false);
       }
     },
-    [busy, messages, subject, t.emptyReplyMessage, t.errorMessage],
+    [messages, subject, t.emptyReplyMessage, t.errorMessage],
   );
 
   function startNewChat() {
@@ -253,6 +258,11 @@ export function SocraticTutorPanel() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="accent">{t.socraticBadge}</Badge>
+            {fromExamPlan && (
+              <Link href="/modo-examen?resume=1" className="rounded-xl bg-white/10 px-3 py-2 text-sm text-white hover:bg-white/20">
+                Volver a mi plan
+              </Link>
+            )}
             {notebookActive ? <Badge tone="accent">Con material del cuaderno</Badge> : null}
             {quota ? (
               <Badge tone="neutral">
@@ -397,7 +407,9 @@ export function SocraticTutorPanel() {
               retrying={busy}
             />
           ) : null}
-          <p className="text-[11px] text-slate-500">{t.quotaNote}</p>
+          <p className="text-xs text-slate-300">
+            {demoMode && !authUserId ? "Prueba gratis del Tutor IA en la demo. El uso continuo es del plan Pro." : t.quotaNote}
+          </p>
         </div>
       </Card>
     </div>

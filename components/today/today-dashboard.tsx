@@ -29,6 +29,7 @@ import { PassModeOverloadBanner } from "@/components/pass-mode/pass-mode-overloa
 import { CommunityReplyBannerFromNotifications } from "@/components/community/community-reply-banner";
 import { useCommunityReplyNotifications } from "@/hooks/use-community-reply-notifications";
 import { useUpcomingExamsSync } from "@/hooks/use-upcoming-exams-sync";
+import { MAX_DAYS_TO_EXAM } from "@/lib/cram/schedule";
 import { daysUntilExam } from "@/lib/exams/exam-insights";
 
 function riskTone(risk: "low" | "medium" | "high") {
@@ -59,7 +60,8 @@ type DeadlineItem = { subject: string; date: string; days: number | null };
 
 function StudentDeadlinesCard({ deadlines }: { deadlines: DeadlineItem[] }) {
   const t = todayCopy.es;
-  const { profile } = useKampus();
+  const { profile, authUserId } = useKampus();
+  const planAvailable = !authUserId || profile.plan === "premium";
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
@@ -94,7 +96,7 @@ function StudentDeadlinesCard({ deadlines }: { deadlines: DeadlineItem[] }) {
                 </Link>
               </div>
             ) : null}
-            {profile.plan !== "premium" && deadlines[0] && (deadlines[0].days ?? 99) <= 7 ? (
+            {deadlines[0] && (deadlines[0].days ?? 99) <= MAX_DAYS_TO_EXAM ? (
               <div className="rounded-2xl border border-purple-400/25 bg-purple-500/[0.06] px-4 py-3">
                 <p className="text-sm text-slate-200">
                   Tu examen de {deadlines[0].subject}{" "}
@@ -103,15 +105,24 @@ function StudentDeadlinesCard({ deadlines }: { deadlines: DeadlineItem[] }) {
                     : deadlines[0].days === 1
                       ? "es mañana"
                       : `es en ${deadlines[0].days} días`}
-                  : haz tu diagnóstico gratis de 2 minutos y descubre qué temas flojean.
+                  {planAvailable
+                    ? ": haz un diagnóstico de 2 minutos y descubre qué temas repasar."
+                    : ". Con Pro puedes hacer un diagnóstico y preparar tu plan de estudio."}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Link href="/modo-examen" className={buttonClasses({ size: "sm" })}>
-                    Probar el diagnóstico gratis
-                  </Link>
-                  <Link href="/pro" className={buttonClasses({ size: "sm", variant: "secondary" })}>
-                    Pasarme a Pro
-                  </Link>
+                  {planAvailable && (
+                    <Link
+                      href={{ pathname: "/modo-examen", query: { subject: deadlines[0].subject, examDate: deadlines[0].date } }}
+                      className={buttonClasses({ size: "sm" })}
+                    >
+                      {authUserId ? "Preparar este examen" : "Probar el diagnóstico gratis"}
+                    </Link>
+                  )}
+                  {profile.plan !== "premium" && (
+                    <Link href="/pro" className={buttonClasses({ size: "sm", variant: "secondary" })}>
+                      Ver cómo activar Pro
+                    </Link>
+                  )}
                 </div>
               </div>
             ) : null}

@@ -7,10 +7,21 @@ import { splitMathSegments } from "@/lib/study/math-segments";
 
 function mathHtml(value: string): string {
   return katex.renderToString(value, {
-    throwOnError: false,
+    throwOnError: true,
     strict: "ignore",
-    output: "html",
+    output: "htmlAndMathml",
+    trust: false,
   });
+}
+
+function MathPart({ value }: { value: string }) {
+  let html: string | null = null;
+  try {
+    html = mathHtml(value);
+  } catch {
+    // Preserve the content if KaTeX cannot handle a command.
+  }
+  return html ? <span dangerouslySetInnerHTML={{ __html: html }} /> : <span>{value}</span>;
 }
 
 /** Shows a diagnosis line with formulas drawn, not as raw commands. */
@@ -20,7 +31,7 @@ export function MathText({ text }: { text: string }) {
     <span>
       {parts.map((part, index) =>
         part.kind === "math" ? (
-          <span key={index} dangerouslySetInnerHTML={{ __html: mathHtml(part.value) }} />
+          <MathPart key={index} value={part.value} />
         ) : (
           <span key={index}>{part.value}</span>
         ),

@@ -52,20 +52,33 @@ export function PricingSection() {
               <SalesContactButton className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-center text-sm font-semibold text-white transition-all hover:bg-white/10" />
             ) : (
               <Link
-                href="/register"
+                href={plan.name === "Pro" ? "#activar-pro" : "/register"}
                 className={`rounded-xl px-6 py-3 text-center text-sm font-semibold transition-all ${
                   plan.highlighted
                     ? "bg-purple-600 text-white hover:bg-purple-500"
                     : "border border-white/10 bg-white/5 text-white hover:bg-white/10"
                 }`}
               >
-                Empezar ahora
+                {plan.name === "Pro" ? "Ver cómo activar Pro" : "Crear cuenta gratis"}
               </Link>
             )}
           </article>
         ))}
       </div>
 
+      <div className="mx-auto mt-7 max-w-7xl px-6">
+        <section id="activar-pro" aria-labelledby="activar-pro-titulo" className="scroll-mt-28 rounded-2xl border border-white/10 bg-white/5 p-6">
+          <h3 id="activar-pro-titulo" className="text-lg font-semibold">Cómo activar Pro</h3>
+          <p className="mt-2 max-w-3xl text-sm text-gray-300">
+            Entra con tu cuenta o crea una gratis. Desde la pantalla Pro consulta las instrucciones de Pago Móvil o Zelle y reporta tu referencia. Registrarte no genera un cobro.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
+            <Link className="text-purple-200 underline underline-offset-4" href="/login?next=%2Fpro">Ya tengo cuenta</Link>
+            <Link className="text-purple-200 underline underline-offset-4" href="/register?next=%2Fpro">Crear una cuenta para activar Pro</Link>
+            <Link className="text-purple-200 underline underline-offset-4" href="/demo">Probar Kampus sin cuenta</Link>
+          </div>
+        </section>
+      </div>
       <BcvRateNote />
     </section>
   );

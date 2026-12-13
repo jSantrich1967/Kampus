@@ -38,7 +38,7 @@ export const PRICING_PLANS = [
       "Tu misión diaria de estudio",
       "Plan adaptativo según tus exámenes",
       "Tarjetas y resúmenes con IA (uso diario limitado)",
-      "Tutor IA, Modo examen y Modo aprobar van en el plan Pro",
+      "Demo sin cuenta: prueba limitada del Tutor IA y del Modo examen",
       "Seguimiento de tu progreso",
     ],
     highlighted: false,
@@ -51,7 +51,7 @@ export const PRICING_PLANS = [
     description: "Pagas por Pago Móvil o Zelle y te activamos el mismo día. Sin renovación automática.",
     features: [
       "Todo lo del plan Estudiante",
-      "Tutor IA, Modo examen y Modo aprobar (solo en Pro)",
+      "Uso del Tutor IA, Modo examen y Modo aprobar con los límites del plan",
       "Avisos por WhatsApp de exámenes, clases y duelos",
       "Sin tarjeta: pagas en bolívares a la tasa BCV o por Zelle",
     ],
@@ -90,7 +90,7 @@ export const FAQS = [
   {
     question: "¿Kampus es gratis?",
     answer:
-      "Sí, el plan Estudiante es gratis y no pide tarjeta. El plan Pro cuesta 5 USD al mes (Pago Móvil o Zelle) e incluye el Tutor IA, el Modo examen y el Modo aprobar.",
+      "Sí, el plan Estudiante es gratis y no pide tarjeta. También puedes probar el Tutor IA y el Modo examen en la demo sin cuenta. Para el uso continuo y Modo aprobar, activa Pro por 5 USD al mes.",
   },
   {
     question: "¿Cómo se calcula el precio en bolívares?",

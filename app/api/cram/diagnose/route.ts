@@ -12,6 +12,7 @@ import {
   diagnoseQuestionSchema,
   diagnoseRequestSchema,
 } from "@/lib/schemas/cram";
+import { hasDuplicateDiagnosisOptions } from "@/lib/study/diagnose-equivalence";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -91,6 +92,7 @@ export async function POST(req: Request) {
       const prompt = `Genera ${QUESTION_COUNT} preguntas de opción múltiple para un DIAGNÓSTICO RÁPIDO antes de un examen.
 Materia: ${body.subject}. ${topicsLine}
 Nivel: bachillerato/universidad básico. Cada pregunta debe revelar si el estudiante domina ese subtema: apunta a los errores típicos.
+Usa cuatro opciones distintas y una sola respuesta correcta. Comprueba que ninguna otra opción sea matemáticamente equivalente a la clave, incluso si tiene otra notación o está sin simplificar. En preguntas de matemáticas, delimita cada fórmula completa con signos de dólar y usa LaTeX válido dentro; no mezcles delimitadores ni escribas comandos fuera de ellos.
 Cada pregunta lleva el subtema al que pertenece en "topic" (nombre corto, 2-4 palabras).
 Responde ÚNICAMENTE con un objeto JSON válido con esta forma exacta:
 {"questions":[{"topic":"...","question":"...","options":["...","...","...","..."],"answerIndex":0}]}
@@ -120,9 +122,12 @@ Sin texto antes ni después del JSON.`;
 
       const raw = extractResponsesOutputText(await res.json().catch(() => null));
       const parsed = parseJsonFromModelText(raw) as { questions?: unknown[] };
-      const questions = (parsed.questions ?? []).slice(0, QUESTION_COUNT);
-      const valid = questions.every((q) => diagnoseQuestionSchema.safeParse(q).success);
-      if (questions.length === 0 || !valid) {
+      const questions = (Array.isArray(parsed?.questions) ? parsed.questions : []).slice(0, QUESTION_COUNT);
+      const withAnswers = questions.flatMap((question) => {
+        const result = diagnoseQuestionSchema.safeParse(question);
+        return result.success && !hasDuplicateDiagnosisOptions(result.data.options) ? [result.data] : [];
+      });
+      if (withAnswers.length < 3) {
         return NextResponse.json(
           { error: "La IA devolvió un diagnóstico inválido. Inténtalo de nuevo." },
           { status: 502 },
@@ -133,7 +138,6 @@ Sin texto antes ni después del JSON.`;
       // perjudica al estudiante), así que las respuestas viajan al cliente para
       // calificar al instante. Los duelos, que sí son competitivos, mantienen
       // la corrección en el servidor.
-      const withAnswers = questions.map((q) => diagnoseQuestionSchema.parse(q));
 
       return NextResponse.json({ questions: withAnswers });
     });

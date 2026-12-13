@@ -8,15 +8,18 @@ async function waitUntilReactIsReady(page: Page, selector: string) {
   }, selector);
 }
 
-test("the Pro price links to registration, not to a payment page", async ({ page }) => {
+test("free signup and Pro instructions have distinct destinations", async ({ page }) => {
   await page.goto("/");
   const pro = page.locator("article").filter({ hasText: "$5" });
   await expect(pro).toBeVisible();
-  await expect(pro).toContainText("Bs.");
   await expect(pro).toContainText("Pago Móvil");
-  const start = pro.getByRole("link", { name: "Empezar ahora" });
-  await expect(start).toHaveAttribute("href", "/register");
-  await expect(start).not.toHaveAttribute("href", /checkout|stripe|pay/i);
+  const start = pro.getByRole("link", { name: "Ver cómo activar Pro" });
+  await expect(start).toHaveAttribute("href", "#activar-pro");
+  await start.click();
+  await expect(page.getByRole("heading", { name: "Cómo activar Pro" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", "/login?next=%2Fpro");
+  await expect(page.locator("article").filter({ hasText: "Gratis" }).getByRole("link", { name: "Crear cuenta gratis" }))
+    .toHaveAttribute("href", "/register");
 });
 
 test("the privacy policy names processors, WhatsApp consent and contact", async ({ page }) => {
@@ -30,10 +33,13 @@ test("the privacy policy names processors, WhatsApp consent and contact", async 
 
 test("the guided demo opens Modo examen without a login wall", async ({ page }) => {
   await page.goto("/demo");
-  await expect(page.getByText("Recorrido guiado de la demo")).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("link", { name: /Modo examen/i }).click();
-  await expect(page).toHaveURL(/\/modo-examen/);
-  await expect(page.getByText("Crea tu cuenta gratis para seguir usando el modo examen")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Recorrido de la demo" })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Probar el diagnóstico gratis" }).click();
+  await expect(page).toHaveURL(/\/modo-examen\?subject=.+examDate=/);
+  const date = new URL(page.url()).searchParams.get("examDate");
+  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByLabel("Fecha del examen")).toHaveValue(date!);
+  await expect(page.getByRole("button", { name: /Empezar diagnóstico/ })).toBeEnabled();
 });
 
 test("the Pro page sends guests to login", async ({ page }) => {
@@ -78,4 +84,53 @@ test("the mobile menu opens and closes", async ({ page }) => {
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
   );
   expect(overflow).toBe(false);
+});
+
+test("a demo exam keeps its date, time budget and plan when returning from the Tutor", async ({ page }) => {
+  await page.route("**/api/cram/diagnose", (route) => route.fulfill({ json: { questions: [
+    { topic: "Integrales", question: "¿Cuál es \\(\\int 3x^2 \\, dx\\)?",
+      options: ["\\(x^3+C\\)", "6x+C", "\\(\\frac{3x^3}{3}+C\\)", "3x+C"], answerIndex: 0 },
+    { topic: "Sustitución", question: "¿Cuánto es 2 + 2?", options: ["4", "9", "6", "2"], answerIndex: 0 },
+  ] } }));
+  await page.route("**/api/cram/plan", async (route) => {
+    const data = route.request().postDataJSON();
+    expect(data).toMatchObject({ subject: "Cálculo", daysLeft: 5, hoursPerDay: 2 });
+    expect(data.diagnostic).toContainEqual({ topic: "Integrales", correct: 1, total: 1 });
+    const block = { day: 5, title: "Bloque", why: "Repasa", actions: ["Practica"], kind: "review" };
+    await route.fulfill({ json: { plan: { headline: "Prueba sobre el límite", blocks: [
+      { ...block, minutes: 120 }, { ...block, minutes: 30 },
+    ] } } });
+  });
+  await page.goto("/demo");
+  const entry = page.getByRole("link", { name: "Probar el diagnóstico gratis" });
+  await expect(entry).toBeVisible({ timeout: 30_000 });
+  const href = await entry.getAttribute("href");
+  const examDate = new URL(href!, page.url()).searchParams.get("examDate")!;
+  await entry.click();
+  await expect(page.getByLabel("Fecha del examen")).toHaveValue(examDate);
+  await expect(page.getByLabel("Materia")).toHaveValue("Cálculo");
+  await page.getByRole("button", { name: /Empezar diagnóstico/ }).click();
+  await expect(page.locator(".katex-mathml math").first()).toBeAttached();
+  await page.getByRole("button", { name: /3x elevado a 3 sobre 3/ }).click();
+  await expect(page.getByText("Respuesta correcta.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await page.getByRole("button", { name: "9", exact: true }).click();
+  await page.getByRole("button", { name: "Ver mi plan" }).click();
+  await expect(page.getByText("Diagnóstico: 1/2")).toBeVisible();
+  await expect(page.getByText("Práctica: Sustitución").first()).toBeVisible();
+  await expect(page.getByText("Día 5 · 120 min", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Día 5 · 30 min", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "No contar esta pregunta" }).click();
+  await expect(page.getByText("Diagnóstico: 1/1")).toBeVisible();
+  await expect(page.getByText("Plan ajustado a las preguntas que cuentan.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Práctica: Sustitución")).toHaveCount(0);
+  await page.getByRole("button", { name: "Marcar bloque 1 como hecho" }).click();
+  await page.getByRole("link", { name: "Reforzar con el Tutor IA" }).click();
+  await expect(page.getByText("Prueba gratis del Tutor IA en la demo.", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "Volver a mi plan" }).click();
+  await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Marcar bloque 1 como pendiente" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Diagnóstico: 1/1")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Marcar bloque 1 como pendiente" })).toBeVisible();
 });
