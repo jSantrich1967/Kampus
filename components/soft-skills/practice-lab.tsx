@@ -11,6 +11,14 @@ const audioChecklist = [
   "Dije la idea principal al comienzo.",
   "Hice pausas para separar las ideas.",
   "Se entendieron las palabras clave sin subir el volumen.",
+  "Cambié el tono según la intención sin perder claridad.",
+];
+
+const pitchChecklist = [
+  "Expliqué qué le importa a la otra persona y qué puedo aportar.",
+  "Di un ejemplo concreto en lugar de solo prometer.",
+  "Cerré con una pregunta o un próximo paso claro.",
+  "Usé un tono seguro y respetuoso, sin exagerar ni presionar.",
 ];
 
 const writingChecklist = [
@@ -105,9 +113,10 @@ El equipo`}</p>
   </div>;
 }
 
-function VoicePractice({ onDone }: { onDone: () => void }) {
+function VoicePractice({ onDone, pitch = false }: { onDone: () => void; pitch?: boolean }) {
   const [phase, setPhase] = useState<"idle" | "opening" | "recording" | "saving">("idle");
   const [audio, setAudio] = useState("");
+  const [pitchContext, setPitchContext] = useState<"entrevista" | "propuesta">("entrevista");
   const [error, setError] = useState("");
   const [noMic, setNoMic] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
@@ -181,10 +190,28 @@ function VoicePractice({ onDone }: { onDone: () => void }) {
   }
 
   return <div className="space-y-4">
-    <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
-      Imagina que un compañero faltó a clase. Cuéntale en 30 a 60 segundos algo que aprendiste.
-      Di primero la idea, pon un ejemplo y termina con una frase corta. Habla con tu acento natural.
-    </p>
+    {pitch ? <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
+      <label className="block font-medium">Elige una situación
+        <select value={pitchContext} disabled={phase !== "idle"} className="mt-1 block min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-2"
+          onChange={event => {
+            setPitchContext(event.target.value === "propuesta" ? "propuesta" : "entrevista");
+            if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+            objectUrl.current = "";
+            setAudio(""); setNoMic(false); setSelected([]); setError("");
+          }}>
+          <option value="entrevista">Entrevista: presentar lo que aportas</option>
+          <option value="propuesta">Reunión: convencer con una propuesta</option>
+        </select>
+      </label>
+      <p>{pitchContext === "entrevista"
+        ? "Te entrevistan para organizar un evento estudiantil. Explica qué puedes aportar, cuenta una situación real en la que lo demostraste y pregunta por el siguiente paso."
+        : "Quieres que el centro de estudiantes pruebe una hora semanal de tutoría entre compañeros. Explica qué problema resuelve, da un ejemplo y pide autorización para probarla durante dos semanas."}</p>
+      <p><strong>En 30 a 60 segundos:</strong> empieza por lo que le importa a quien te escucha, explica tu aporte con un ejemplo y termina con una petición concreta. Si te objetan el costo o el tiempo, pregunta qué les preocupa antes de ofrecer otra opción.</p>
+    </div> : <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
+      <p><strong>Claridad.</strong> Explícale algo que aprendiste a un compañero que faltó. Empieza por la idea principal y pon un ejemplo en una frase corta.</p>
+      <p><strong>Tono de voz.</strong> Di «Necesitamos entregar esto hoy» dos veces en la misma grabación: primero como un recordatorio amable, luego como un aviso urgente. Cambia la pausa y dónde pones el énfasis, sin gritar ni forzar la voz.</p>
+      <p>Al escucharte, ¿se distingue la intención en cada toma? ¿Se entienden ambas? Conserva tu acento natural.</p>
+    </div>}
     <div className="flex flex-wrap gap-2">
       {phase === "recording" ? <Button variant="danger" onClick={stop}>Detener grabación</Button> :
         <Button onClick={start} disabled={phase !== "idle"}>{audio ? "Volver a grabar" : "Grabar mi práctica"}</Button>}
@@ -200,7 +227,7 @@ function VoicePractice({ onDone }: { onDone: () => void }) {
     </div>}
     {(audio || noMic) && phase === "idle" && <>
       {noMic && <p className="text-sm">Ensaya en voz alta y marca lo que lograste. No se hará ninguna medición automática.</p>}
-      <CheckList labels={audioChecklist} selected={selected} onCheck={index =>
+      <CheckList labels={pitch ? pitchChecklist : audioChecklist} selected={selected} onCheck={index =>
         setSelected(current => current.includes(index) ? current.filter(item => item !== index) : [...current, index])} />
       <Button disabled={selected.length === 0} onClick={onDone}>Terminar la práctica</Button>
     </>}
@@ -242,7 +269,7 @@ export function SoftSkillsPracticeLab({ userId }: { userId: string | null }) {
         <p className="text-sm text-slate-400">{task.minutes} min · práctica sin nota</p>
       </header>
       {task.id === "redaccion" ? <WritingPractice onDone={() => finish(task.id)} />
-        : task.id === "diccion" ? <VoicePractice onDone={() => finish(task.id)} />
+        : task.id === "diccion" || task.id === "presentacion" ? <VoicePractice pitch={task.id === "presentacion"} onDone={() => finish(task.id)} />
         : <ScenarioPractice task={task.id} onDone={() => finish(task.id)} />}
     </Card> : <>
       <p className="text-sm text-slate-300">Elige una habilidad y ensáyala en una situación concreta. No necesitas hacer primero el diagnóstico general.</p>

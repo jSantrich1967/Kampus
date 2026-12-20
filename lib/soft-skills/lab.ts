@@ -7,11 +7,12 @@ export type Scene = {
 };
 
 export const LABS = [
-  { id: "lectura", name: "Comprensión lectora", task: "Lee un aviso y encuentra la evidencia que sostiene tu respuesta.", minutes: 4 },
+  { id: "diccion", name: "Dicción y expresión oral", task: "Grábate y practica claridad, pausas y tono de voz.", minutes: 5 },
   { id: "redaccion", name: "Redacción", task: "Escribe un correo, revísalo con una guía y mejora tu segunda versión.", minutes: 6 },
-  { id: "diccion", name: "Dicción y expresión oral", task: "Ensaya una explicación, grábate y escucha dónde conviene hacer una pausa.", minutes: 5 },
+  { id: "lectura", name: "Comprensión lectora", task: "Lee un aviso y encuentra la evidencia que sostiene tu respuesta.", minutes: 4 },
   { id: "negociacion", name: "Negociación", task: "Descubre qué necesita la otra parte y plantea un acuerdo concreto.", minutes: 5 },
   { id: "ventas", name: "Ventas y escucha activa", task: "Haz preguntas antes de recomendar y responde a una objeción sin presionar.", minutes: 5 },
+  { id: "presentacion", name: "Preséntate y vende una idea", task: "Ensaya una entrevista o una propuesta breve con evidencia y un próximo paso.", minutes: 6 },
 ] as const;
 
 export type LabId = typeof LABS[number]["id"];

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { isLabId, LABS, SCENARIOS } from "./lab";
 
 describe("laboratorio de habilidades", () => {
-  it("exposes five distinct exercises and accepts only their ids", () => {
-    expect(new Set(LABS.map(lab => lab.id)).size).toBe(5);
+  it("exposes six distinct exercises and accepts only their ids", () => {
+    expect(new Set(LABS.map(lab => lab.id)).size).toBe(6);
     expect(LABS.every(lab => isLabId(lab.id))).toBe(true);
     expect(isLabId("__proto__")).toBe(false);
     expect(isLabId("")).toBe(false);
