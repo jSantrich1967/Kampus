@@ -11,6 +11,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { cn } from "@/lib/cn";
 import { localISODate } from "@/lib/cram/schedule";
 import { isDemoBrowser } from "@/lib/demo/demo-session";
+import { PREPARATION_PATH } from "@/lib/learning/preparation";
 import { LEARNING_CATALOG } from "@/lib/learning/catalog";
 import { learningSkillSchema, type LearningQuestion, type LearningSkill } from "@/lib/learning/model";
 import {
@@ -327,6 +328,11 @@ function LearningWorkspace({scope,demo,defaultSubject,initialView}:{scope:string
       onBack={back} onChange={run=>persist({...value,runs:{...value.runs,[focus.id]:run}})}
       onNext={mixing&&due.length>0?nextReview:undefined}/>}
     {view==="map"&&!focus&&<>
+      <Card className="flex flex-wrap items-center justify-between gap-4 border-violet-400/35">
+        <div><h2 className="font-semibold">Prepárate para estudiar</h2>
+          <p className="mt-1 text-sm text-slate-400">Elige cualquier tema y refuerza las bases antes de empezar.</p></div>
+        <Link href={PREPARATION_PATH} className={buttonClasses({variant:"secondary"})}>Abrir propedéutico</Link>
+      </Card>
       <Card className="flex flex-wrap items-center justify-between gap-4 border-violet-400/35">
         <div><h2 className="flex items-center gap-2 font-semibold"><CalendarDays aria-hidden className="size-5"/> Repaso mezclado</h2>
           <p className="mt-1 max-w-prose text-sm text-slate-400">{due.length
