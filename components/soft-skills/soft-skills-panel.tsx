@@ -6,6 +6,7 @@ import { ArrowLeft, Award, BookOpen, CheckCircle2, Clock, MessageSquare, Sparkle
 import { useKampus } from "@/components/kampus/kampus-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SoftSkillsPracticeLab } from "@/components/soft-skills/practice-lab";
 import { SimulationChat } from "@/components/soft-skills/simulation-chat";
 import {
   DIAGNOSTIC_QUESTIONS,
@@ -451,6 +452,8 @@ export function SoftSkillsPanel() {
           esas habilidades igual que una materia: diagnóstico, lecciones cortas, práctica con IA y retos reales.
         </p>
       </div>
+
+      <SoftSkillsPracticeLab key={authUserId ?? "anonymous"} userId={authUserId} />
 
       {!diagnosticDone ? (
         <Card>

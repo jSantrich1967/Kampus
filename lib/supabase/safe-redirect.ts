@@ -8,6 +8,7 @@ const ALLOWED_FIRST_SEGMENTS = new Set([
   "",
   "today",
   "study",
+  "habilidades",
   "exams",
   "risk",
   "rescue",
