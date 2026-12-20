@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -11,8 +11,7 @@ const FOCUSABLE =
  */
 export function useDialogFocus(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const closeFromKey = useEffectEvent(onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +30,7 @@ export function useDialogFocus(open: boolean, onClose: () => void) {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onCloseRef.current();
+        closeFromKey();
         return;
       }
       if (event.key !== "Tab") return;
